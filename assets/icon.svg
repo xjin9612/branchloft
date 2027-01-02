@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 產生 png：node scripts/make-icon.mjs -->
+  <desc>白色挑簷閣樓裡刻出非對稱 Git 主幹與分支曲線，右上方亮橘圓點代表目前聚焦的提交。</desc>
+  <rect width="256" height="256" rx="56" fill="#4B5ED4"/>
+  <path d="M119 37 Q128 29 137 37 L220 107 Q226 112 226 119 Q226 125 219 125 L208 125 L208 202 Q208 218 192 218 L64 218 Q48 218 48 202 L48 125 L37 125 Q30 125 30 119 Q30 112 36 107 Z" fill="#FFFFFF"/>
+  <path d="M96 220 V108" fill="none" stroke="#4B5ED4" stroke-width="22"/>
+  <circle cx="96" cy="108" r="17" fill="#4B5ED4"/>
+  <path d="M96 208 C96 184 162 184 162 162 V146" fill="none" stroke="#4B5ED4" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="162" cy="124" r="32" fill="#FFFFFF"/>
+  <circle cx="162" cy="124" r="20" fill="#E5532D"/>
+</svg>

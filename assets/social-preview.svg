@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <desc>每種顏色的線是一個 repo 的提交紀錄，從右邊沿著地面匯進閣樓，在屋裡長成同一棵分支。</desc>
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DDE2FB"/><stop offset="0.75" stop-color="#FFF4E8"/></linearGradient></defs>
+  <rect width="1280" height="640" fill="url(#sky)"/>
+  <circle cx="262" cy="282" r="222" fill="#FFE1B8"/>
+  <path d="M700 96 q10 -30 44 -26 q20 -34 58 -14 q34 -6 40 24 h34 q12 0 12 16 Z" fill="#FFFFFF"/>
+  <path d="M1096 72 q8 -24 36 -20 q18 -28 48 -10 q30 -4 34 20 h22 q10 0 10 10 Z" fill="#FFFFFF"/>
+  <path d="M0 440 C180 400 380 420 560 436 S960 404 1280 424 V480 H0 Z" fill="#C6CDF6"/>
+  <g transform="translate(524 478) scale(0.95)"><path d="M0 0 V-40" stroke="#1F2A6B" stroke-width="7"/><ellipse cx="0" cy="-62" rx="24" ry="36" fill="#5F70DC"/></g><g transform="translate(1196 478) scale(1.05)"><path d="M0 0 V-40" stroke="#1F2A6B" stroke-width="7"/><ellipse cx="0" cy="-62" rx="24" ry="36" fill="#3A4BB8"/></g><g transform="translate(1154 478) scale(0.75)"><path d="M0 0 V-40" stroke="#1F2A6B" stroke-width="7"/><ellipse cx="0" cy="-62" rx="24" ry="36" fill="#5F70DC"/></g>
+  <rect y="476" width="1280" height="164" fill="#232D78"/>
+  <rect y="476" width="1280" height="12" fill="#18205C"/>
+  <g transform="translate(3 41) scale(2)">
+    <path d="M176 52 h22 v44 l-22 -18 Z" fill="#2A3690"/>
+    <path d="M48 112 L128 44 L208 112 V218 H48 Z" fill="#FFFFFF"/><path d="M96 210 C96 184 162 190 162 158 V146" fill="none" stroke="#4B5ED4" stroke-width="17" stroke-linecap="round"/><circle cx="162" cy="130" r="25" fill="#FFFFFF"/><path d="M128 55 L208 122 V140 L128 73 L48 140 V122 Z" fill="#D3D9F8"/>
+    <path d="M119 37 Q128 29 137 37 L220 107 Q226 112 226 119 Q226 126 218 126 Q213 126 208 122 L128 55 L48 122 Q43 126 38 126 Q30 126 30 119 Q30 112 36 107 Z" fill="#2A3690"/>
+    <path d="M96 218 V122" fill="none" stroke="#4B5ED4" stroke-width="17"/>
+    <circle cx="96" cy="120" r="15" fill="#4B5ED4"/>
+    <circle cx="162" cy="130" r="17" fill="#E5532D"/>
+  </g>
+  <g fill="none" stroke-width="15" stroke-linecap="round">
+    <path d="M195 486 C195 570 240 602 330 602 H1300" stroke="#5FD9C0"/>
+    <path d="M195 486 C195 540 240 562 320 562 H1300" stroke="#FF8A66"/>
+    <path d="M195 486 C195 510 230 522 300 522 H1300" stroke="#FFC145"/>
+    <path d="M760 522 C800 522 800 562 840 562" stroke="#FFC145"/>
+    <path d="M980 602 C1020 602 1020 562 1060 562" stroke="#5FD9C0"/>
+  </g>
+  <g stroke="#232D78" stroke-width="6"><circle cx="430" cy="522" r="15" fill="#FFC145"/><circle cx="600" cy="522" r="15" fill="#FFC145"/><circle cx="740" cy="522" r="15" fill="#FFC145"/><circle cx="930" cy="522" r="15" fill="#FFC145"/><circle cx="1130" cy="522" r="15" fill="#FFC145"/><circle cx="510" cy="562" r="15" fill="#FF8A66"/><circle cx="680" cy="562" r="15" fill="#FF8A66"/><circle cx="850" cy="562" r="15" fill="#FF8A66"/><circle cx="1075" cy="562" r="15" fill="#FF8A66"/><circle cx="1200" cy="562" r="15" fill="#FF8A66"/><circle cx="390" cy="602" r="15" fill="#5FD9C0"/><circle cx="570" cy="602" r="15" fill="#5FD9C0"/><circle cx="790" cy="602" r="15" fill="#5FD9C0"/><circle cx="965" cy="602" r="15" fill="#5FD9C0"/><circle cx="1150" cy="602" r="15" fill="#5FD9C0"/></g>
+  <circle cx="195" cy="480" r="18" fill="#FFFFFF" stroke="#4B5ED4" stroke-width="8"/>
+  <text x="584" y="250" font-family="Liberation Sans, sans-serif" font-weight="700" font-size="124" letter-spacing="-3" fill="#232D78">Branchloft</text>
+  <text x="590" y="322" font-family="Liberation Sans, sans-serif" font-size="34" fill="#2F3A80">One Git log for every repo in VS Code</text>
+  <text x="590" y="374" font-family="Noto Sans CJK TC, sans-serif" font-size="31" fill="#3D4A9A">在 VS Code 用同一張提交圖看所有 repo</text>
+</svg>
