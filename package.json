@@ -1,0 +1,564 @@
+{
+  "name": "branchloft",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "1.0.0",
+  "publisher": "xjin9612",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xjin9612/branchloft.git"
+  },
+  "homepage": "https://github.com/xjin9612/branchloft#readme",
+  "bugs": {
+    "url": "https://github.com/xjin9612/branchloft/issues"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Visualization"
+  ],
+  "keywords": [
+    "git",
+    "git log",
+    "git graph",
+    "git history",
+    "git gui",
+    "branches",
+    "commit",
+    "changelist",
+    "partial commit",
+    "shelf",
+    "shelve",
+    "stash",
+    "patch",
+    "interactive rebase",
+    "rebase",
+    "cherry-pick",
+    "merge conflict",
+    "three-way merge",
+    "blame",
+    "multi-repo",
+    "multi-root",
+    "monorepo",
+    "intellij",
+    "jetbrains",
+    "source control",
+    "scm"
+  ],
+  "galleryBanner": {
+    "color": "#4456C7",
+    "theme": "dark"
+  },
+  "pricing": "Free",
+  "main": "./dist/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "%capabilities.untrustedWorkspaces%"
+    }
+  },
+  "l10n": "./l10n",
+  "contributes": {
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "branchloft",
+          "title": "%container.title%",
+          "icon": "media/activity.svg"
+        }
+      ],
+      "activitybar": [
+        {
+          "id": "branchloftBar",
+          "title": "%container.commit%",
+          "icon": "media/commit.svg"
+        },
+        {
+          "id": "branchloftHistory",
+          "title": "%container.history%",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "branchloft": [
+        {
+          "type": "webview",
+          "id": "branchloft.log",
+          "name": "%view.log%"
+        }
+      ],
+      "branchloftBar": [
+        {
+          "type": "webview",
+          "id": "branchloft.commit",
+          "name": "%view.commit%",
+          "icon": "media/commit.svg"
+        }
+      ],
+      "branchloftHistory": [
+        {
+          "type": "webview",
+          "id": "branchloft.branches",
+          "name": "%view.branches%",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "branchloft.importPatch",
+        "title": "%command.importPatch%",
+        "category": "Branchloft"
+      },
+      {
+        "command": "branchloft.openSelectedFile",
+        "title": "%command.openSelectedFile%",
+        "category": "Branchloft"
+      },
+      {
+        "command": "branchloft.selectInSelectedFile",
+        "title": "%command.selectInSelectedFile%",
+        "category": "Branchloft"
+      },
+      {
+        "command": "branchloft.refresh",
+        "title": "%command.refresh%",
+        "category": "Branchloft",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "branchloft.selectRepository",
+        "title": "%command.selectRepository%",
+        "category": "Branchloft",
+        "icon": "$(repo)"
+      },
+      {
+        "command": "branchloft.show",
+        "title": "%command.show%",
+        "category": "Branchloft"
+      },
+      {
+        "command": "branchloft.showHistory",
+        "title": "%command.showHistory%",
+        "category": "Branchloft"
+      },
+      {
+        "command": "branchloft.showAllRepositories",
+        "title": "%command.showAllRepositories%",
+        "category": "Branchloft"
+      },
+      {
+        "command": "branchloft.fetch",
+        "title": "%command.fetch%",
+        "category": "Branchloft",
+        "icon": "$(repo-fetch)"
+      },
+      {
+        "command": "branchloft.pull",
+        "title": "%command.pull%",
+        "category": "Branchloft",
+        "icon": "$(repo-pull)"
+      },
+      {
+        "command": "branchloft.push",
+        "title": "%command.push%",
+        "category": "Branchloft",
+        "icon": "$(repo-push)"
+      },
+      {
+        "command": "branchloft.stash.save",
+        "title": "%command.stash.save%",
+        "category": "Branchloft",
+        "icon": "$(git-stash)"
+      },
+      {
+        "command": "branchloft.diff.previousFile",
+        "title": "%command.diff.previousFile%",
+        "category": "Branchloft",
+        "icon": "$(arrow-left)"
+      },
+      {
+        "command": "branchloft.diff.listFiles",
+        "title": "%command.diff.listFiles%",
+        "category": "Branchloft",
+        "icon": "$(list-unordered)"
+      },
+      {
+        "command": "branchloft.diff.nextFile",
+        "title": "%command.diff.nextFile%",
+        "category": "Branchloft",
+        "icon": "$(arrow-right)"
+      },
+      {
+        "command": "branchloft.compareWithRef",
+        "title": "%command.compareWithRef%",
+        "category": "Branchloft"
+      },
+      {
+        "command": "branchloft.stashChangesIn",
+        "title": "%command.stashChangesIn%",
+        "category": "Branchloft"
+      },
+      {
+        "command": "branchloft.unstash",
+        "title": "%command.unstash%",
+        "category": "Branchloft"
+      },
+      {
+        "command": "branchloft.optimizeRepository",
+        "title": "%command.optimizeRepository%",
+        "category": "Branchloft"
+      },
+      {
+        "command": "branchloft.resolveConflicts",
+        "title": "%command.resolveConflicts%",
+        "category": "Branchloft"
+      },
+      {
+        "command": "branchloft.showCommit",
+        "title": "%command.showCommit%",
+        "category": "Branchloft"
+      },
+      {
+        "command": "branchloft.unstashChanges",
+        "title": "%command.unstash%",
+        "category": "Branchloft"
+      },
+      {
+        "command": "branchloft.toggleBlame",
+        "title": "%command.toggleBlame%",
+        "category": "Branchloft"
+      },
+      {
+        "command": "branchloft.openSettings",
+        "title": "%command.openSettings%",
+        "category": "Branchloft",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "branchloft.showConsole",
+        "title": "%command.showConsole%",
+        "category": "Branchloft",
+        "icon": "$(output)"
+      },
+      {
+        "command": "branchloft.commit.openSettings",
+        "title": "%command.openSettings%",
+        "category": "Branchloft",
+        "icon": "$(gear)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "branchloft.refresh",
+          "when": "view == branchloft.branches",
+          "group": "navigation@1"
+        },
+        {
+          "command": "branchloft.selectRepository",
+          "when": "view == branchloft.log",
+          "group": "navigation@1"
+        },
+        {
+          "command": "branchloft.refresh",
+          "when": "view == branchloft.log",
+          "group": "navigation@2"
+        },
+        {
+          "command": "branchloft.openSettings",
+          "when": "view == branchloft.log",
+          "group": "navigation@9"
+        },
+        {
+          "command": "branchloft.commit.openSettings",
+          "when": "view == branchloft.commit",
+          "group": "navigation@9"
+        },
+        {
+          "command": "branchloft.showConsole",
+          "when": "view == branchloft.log",
+          "group": "navigation@8"
+        }
+      ],
+      "explorer/context": [
+        {
+          "submenu": "branchloft.explorer",
+          "group": "7_modification@90"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "branchloft.showHistory",
+          "when": "resourceScheme == file",
+          "group": "2_files@90"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "branchloft.showHistory",
+          "when": "resourceScheme == file",
+          "group": "9_cutcopypaste@90"
+        },
+        {
+          "command": "branchloft.toggleBlame",
+          "when": "resourceScheme == file",
+          "group": "9_cutcopypaste@91"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "branchloft.openSelectedFile",
+          "when": "false"
+        },
+        {
+          "command": "branchloft.selectInSelectedFile",
+          "when": "false"
+        },
+        {
+          "command": "branchloft.showHistory",
+          "when": "resourceScheme == file"
+        },
+        {
+          "command": "branchloft.diff.previousFile",
+          "when": "branchloft.diffNav"
+        },
+        {
+          "command": "branchloft.diff.listFiles",
+          "when": "branchloft.diffNav"
+        },
+        {
+          "command": "branchloft.diff.nextFile",
+          "when": "branchloft.diffNav"
+        },
+        {
+          "command": "branchloft.commit.openSettings",
+          "when": "false"
+        },
+        {
+          "command": "branchloft.stashChangesIn",
+          "when": "false"
+        },
+        {
+          "command": "branchloft.unstash",
+          "when": "false"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "branchloft.diff.previousFile",
+          "when": "(isInDiffEditor || activeEditor =~ /diff|sidebyside/i) && branchloft.diffNav",
+          "group": "navigation@11.1"
+        },
+        {
+          "command": "branchloft.diff.listFiles",
+          "when": "(isInDiffEditor || activeEditor =~ /diff|sidebyside/i) && branchloft.diffNav",
+          "group": "navigation@11.2"
+        },
+        {
+          "command": "branchloft.diff.nextFile",
+          "when": "(isInDiffEditor || activeEditor =~ /diff|sidebyside/i) && branchloft.diffNav",
+          "group": "navigation@11.3"
+        }
+      ],
+      "branchloft.explorer": [
+        {
+          "command": "branchloft.showHistory",
+          "group": "1_history@1"
+        },
+        {
+          "command": "branchloft.compareWithRef",
+          "group": "1_history@2"
+        },
+        {
+          "command": "branchloft.stashChangesIn",
+          "group": "2_stash@1"
+        },
+        {
+          "command": "branchloft.unstash",
+          "group": "2_stash@2"
+        },
+        {
+          "command": "branchloft.importPatch",
+          "when": "resourceExtname =~ /^\\.(patch|diff)$/i",
+          "group": "2_stash@3"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Branchloft for Git",
+      "properties": {
+        "branchloft.maxCommits": {
+          "type": "number",
+          "default": 50000,
+          "minimum": 100,
+          "description": "%config.maxCommits%",
+          "maximum": 200000
+        },
+        "branchloft.defaultFavoriteBranches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "main",
+            "master"
+          ],
+          "markdownDescription": "%config.defaultFavoriteBranches%"
+        },
+        "branchloft.autoRefresh": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.autoRefresh%"
+        },
+        "branchloft.scanDepth": {
+          "type": "number",
+          "default": 3,
+          "minimum": 0,
+          "maximum": 10,
+          "description": "%config.scanDepth%"
+        },
+        "branchloft.scanExclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "node_modules",
+            "target",
+            "build",
+            "dist",
+            "out",
+            "bin",
+            "obj",
+            "vendor",
+            "coverage",
+            ".idea",
+            ".vscode",
+            ".gradle",
+            ".mvn",
+            ".next",
+            ".venv",
+            "venv",
+            "__pycache__"
+          ],
+          "description": "%config.scanExclude%"
+        },
+        "branchloft.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "en",
+            "zh-tw"
+          ],
+          "enumDescriptions": [
+            "%config.language.auto%",
+            "English",
+            "繁體中文"
+          ],
+          "default": "auto",
+          "description": "%config.language%"
+        },
+        "branchloft.issueLinks": {
+          "type": "array",
+          "default": [],
+          "markdownDescription": "%config.issueLinks%",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "description": "%config.issueLinks.pattern%"
+              },
+              "url": {
+                "type": "string",
+                "description": "%config.issueLinks.url%"
+              }
+            },
+            "required": [
+              "pattern",
+              "url"
+            ]
+          }
+        }
+      }
+    },
+    "keybindings": [
+      {
+        "command": "branchloft.openSelectedFile",
+        "key": "f4",
+        "when": "branchloft.fileTreeFocus"
+      },
+      {
+        "command": "branchloft.selectInSelectedFile",
+        "key": "alt+f1",
+        "when": "branchloft.fileTreeFocus"
+      },
+      {
+        "command": "branchloft.show",
+        "key": "alt+9"
+      },
+      {
+        "command": "branchloft.diff.nextFile",
+        "key": "ctrl+alt+pagedown",
+        "mac": "cmd+alt+pagedown",
+        "when": "(isInDiffEditor || activeEditor =~ /diff|sidebyside/i) && branchloft.diffNav"
+      },
+      {
+        "command": "branchloft.diff.previousFile",
+        "key": "ctrl+alt+pageup",
+        "mac": "cmd+alt+pageup",
+        "when": "(isInDiffEditor || activeEditor =~ /diff|sidebyside/i) && branchloft.diffNav"
+      },
+      {
+        "command": "branchloft.showCommit",
+        "key": "alt+0"
+      }
+    ],
+    "submenus": [
+      {
+        "id": "branchloft.explorer",
+        "label": "%submenu.explorer%"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p src/webview",
+    "test": "node esbuild.mjs --tests && node --test \"out/test/*.test.js\"",
+    "pretest:ui": "playwright install chromium",
+    "test:ui": "node esbuild.mjs && node --test --test-concurrency=1 \"test/ui/*.test.js\"",
+    "test:vscode": "node esbuild.mjs && node esbuild.mjs --vscode-tests && node out/vscode/run.js",
+    "bench:vscode": "node esbuild.mjs --production && node esbuild.mjs --vscode-tests && node -e \"process.env.BRANCHLOFT_MODE='bench';require('./out/vscode/run.js')\"",
+    "check": "npm run typecheck && npm test && npm run test:ui && npm run test:vscode && npm run package",
+    "vscode:prepublish": "node esbuild.mjs --production",
+    "package": "vsce package --no-dependencies"
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "^11.0.8"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "~20.19.43",
+    "@types/vscode": "~1.90.0",
+    "@vscode/test-electron": "^4.0.0",
+    "@vscode/vsce": "~4.1.0",
+    "esbuild": "~0.28.2",
+    "ovsx": "~1.5.0",
+    "playwright": "~1.66.1",
+    "typescript": "~7.1.2"
+  }
+}
