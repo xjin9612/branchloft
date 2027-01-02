@@ -1,0 +1,52 @@
+// 儲藏（stash）的共用操作：儲藏變更、開啟儲藏中檔案的 diff（提交視窗的「儲藏」分頁與檔案總管右鍵使用）
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import type { DiffEntry } from './diffNavigator';
+import { revisionUri } from './diffProvider';
+import type { GitRepository } from './git/repository';
+import type { StashFile, StashInfo } from './shared/protocol';
+import { t } from './i18n';
+import { showGitError } from './gitConsole';
+
+
+function errorMessage(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+
+/** 儲藏變更：選擇範圍（已追蹤／含未追蹤／保留暫存）與說明；成功回傳 true */
+export async function stashChanges(repo: GitRepository): Promise<boolean> {
+  const mode = await vscode.window.showQuickPick(
+    [
+      { label: t('Tracked files'), description: t('Modified and staged files'), untracked: false, keepIndex: false },
+      { label: t('Include untracked files'), description: '--include-untracked', untracked: true, keepIndex: false },
+      { label: t('Keep staged changes'), description: t('Stash everything but leave the index as is (--keep-index)'), untracked: false, keepIndex: true },
+    ],
+    { placeHolder: t('What to stash') },
+  );
+  if (!mode) return false;
+  if (!(await repo.hasChanges(mode.untracked))) {
+    void vscode.window.showInformationMessage(t('There are no local changes to stash.'));
+    return false;
+  }
+  const message = await vscode.window.showInputBox({ title: t('Stash Changes'), prompt: t('Message (optional)') });
+  if (message === undefined) return false;
+  try {
+    await repo.stashPush(message, mode.untracked, mode.keepIndex);
+    vscode.window.setStatusBarMessage(`$(check) ${t('Changes stashed')}`, 4000);
+    return true;
+  } catch (e) {
+    void showGitError(errorMessage(e));
+    return false;
+  }
+}
+
+/** 儲藏（或擱置，ref 傳名稱）中某個檔案的 diff（當時的 HEAD ↔ 儲藏內容；未追蹤檔案左側為空） */
+export function stashDiff(root: string, repo: string, stash: Pick<StashInfo, 'hash' | 'parents' | 'ref'>, file: StashFile): DiffEntry {
+  const base = stash.parents[0];
+  const left = file.untracked || file.status === 'A' ? revisionUri(root, '', file.path) : revisionUri(root, base, file.oldPath ?? file.path);
+  const rightRef = file.untracked ? stash.parents[2] : file.status === 'D' ? '' : file.stagedOnly ? stash.parents[1] : stash.hash;
+  const right = revisionUri(root, rightRef, file.path);
+  const title = `${path.basename(file.path)} (${stash.ref})`;
+  return { root, repo, path: file.path, oldPath: file.oldPath, status: file.untracked ? 'A' : file.status, target: () => ({ left, right, title }) };
+}
