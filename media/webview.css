@@ -1,0 +1,665 @@
+/* Branchloft webview：全部顏色取自 VS Code 主題變數 */
+:root {
+  --row-h: 22px;
+  --border: var(--vscode-panel-border, var(--vscode-widget-border, rgba(128, 128, 128, 0.35)));
+  --muted: var(--vscode-descriptionForeground);
+  --hover: var(--vscode-list-hoverBackground);
+  --sel-bg: var(--vscode-list-inactiveSelectionBackground);
+  --sel-fg: var(--vscode-list-inactiveSelectionForeground, inherit);
+  --sel-focus-bg: var(--vscode-list-activeSelectionBackground);
+  --sel-focus-fg: var(--vscode-list-activeSelectionForeground, inherit);
+  --label-branch: var(--vscode-gitDecoration-addedResourceForeground, #73c991);
+  --label-remote: var(--vscode-charts-purple, #b180d7);
+  --label-tag: var(--vscode-descriptionForeground);
+  --label-current: var(--vscode-charts-yellow, #e2c08d);
+  --col-author: 120px;
+  --col-date: 136px;
+  --col-hash: 74px;
+
+  /* 變更狀態：沿用 VS Code 主題的 git 顏色（與檔案總管、原始檔控制一致；高對比主題也適用） */
+  --st-added: var(--vscode-gitDecoration-addedResourceForeground, #81b88b);
+  --st-modified: var(--vscode-gitDecoration-modifiedResourceForeground, #e2c08d);
+  --st-deleted: var(--vscode-gitDecoration-deletedResourceForeground, #c74e39);
+  --st-conflict: var(--vscode-gitDecoration-conflictingResourceForeground, #e4676b);
+  --st-untracked: var(--vscode-gitDecoration-untrackedResourceForeground, #73c991);
+  --st-ignored: var(--vscode-gitDecoration-ignoredResourceForeground, #8c8c8c);
+
+  /* Conventional Commits：只有新功能、修正、還原有顏色，其餘類型用次要文字色（顏色只留給有意義的地方） */
+  --cc-feat: var(--vscode-charts-green, #89d185);
+  --cc-fix: var(--vscode-charts-orange, #d18616);
+  --cc-revert: var(--vscode-charts-red, #f14c4c);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--vscode-panel-background, var(--vscode-editor-background));
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size, 13px);
+  user-select: none;
+}
+
+button { font: inherit; color: inherit; }
+
+.workbench {
+  display: grid;
+  grid-template-rows: 100%;
+  height: 100vh;
+  min-height: 0;
+}
+.workbench > * { min-width: 0; min-height: 0; }
+
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+
+/* ---------- 共用元件 ---------- */
+.icon { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex: none; }
+.icon svg { display: block; }
+
+.icon-button {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; padding: 0; border: none; border-radius: 4px;
+  background: transparent; color: var(--vscode-icon-foreground, var(--vscode-foreground));
+  cursor: pointer; flex: none;
+}
+.icon-button:hover { background: var(--vscode-toolbar-hoverBackground, var(--hover)); }
+.icon-button:focus-visible, .chip:focus-visible, .toggle-button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+
+.toolbar-spacer { flex: 1; }
+.toolbar-sep { width: 14px; height: 1px; background: var(--border); margin: 4px auto; }
+.toolbar-group { display: flex; align-items: center; gap: 1px; flex: none; }
+.toolbar-divider { width: 1px; height: 16px; background: var(--border); margin: 0 2px; flex: none; }
+
+.text-input {
+  flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+  color: var(--vscode-input-foreground); font: inherit; padding: 0 2px; height: 22px;
+}
+.text-input::placeholder { color: var(--vscode-input-placeholderForeground); }
+
+.search-box {
+  display: flex; align-items: center; gap: 2px; height: 26px; padding: 0 4px;
+  border: 1px solid var(--vscode-input-border, var(--border)); border-radius: 2px;
+  background: var(--vscode-input-background); color: var(--muted);
+}
+.search-box:focus-within { border-color: var(--vscode-focusBorder); }
+
+.toggle-button {
+  height: 20px; min-width: 22px; padding: 0 4px; border: 1px solid transparent; border-radius: 2px;
+  background: transparent; color: var(--muted); cursor: pointer; font-size: 11px; font-family: var(--vscode-editor-font-family, monospace);
+}
+.toggle-button:hover { background: var(--vscode-inputOption-hoverBackground, var(--hover)); }
+.toggle-button.on {
+  color: var(--vscode-inputOption-activeForeground, var(--vscode-foreground));
+  background: var(--vscode-inputOption-activeBackground, rgba(0, 120, 212, 0.3));
+  border-color: var(--vscode-inputOption-activeBorder, transparent);
+}
+
+.splitter { background: transparent; position: relative; z-index: 3; }
+.splitter-vertical { cursor: col-resize; border-left: 1px solid var(--border); }
+.splitter-horizontal { cursor: row-resize; height: 4px; flex: none; border-top: 1px solid var(--border); }
+.splitter:hover, .splitter.active { background: var(--vscode-sash-hoverBorder, var(--vscode-focusBorder)); }
+
+/* ---------- 樹 ---------- */
+.tree { overflow: auto; outline: none; flex: 1; min-height: 0; padding: 2px 0; }
+.tree-row {
+  display: flex; align-items: center; gap: 4px; height: var(--row-h); padding-right: 8px;
+  white-space: nowrap; cursor: pointer;
+}
+.tree-row:hover { background: var(--hover); }
+.tree-row.selected { background: var(--sel-bg); color: var(--sel-fg); }
+.tree:focus .tree-row.selected { background: var(--sel-focus-bg); color: var(--sel-focus-fg); }
+/* 鍵盤焦點所在的列（與 Log 相同的焦點框） */
+.tree:focus-visible .tree-row.selected, .push-list:focus-visible .push-commit.selected, .rebase-list:focus-visible .rebase-row.selected {
+  outline: 1px solid var(--vscode-list-focusOutline, var(--vscode-focusBorder)); outline-offset: -1px;
+}
+.tree-row .twisty { width: 16px; color: var(--muted); }
+.tree-row > .icon { color: var(--vscode-icon-foreground, var(--muted)); }
+.tree-label { overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
+.tree-track { color: var(--vscode-gitDecoration-modifiedResourceForeground, var(--muted)); font-size: 0.9em; margin-left: 4px; flex: none; font-variant-numeric: tabular-nums; }
+/* 空間不足時先縮淡色說明，名稱優先完整顯示 */
+.tree-count { color: var(--muted); font-size: 0.92em; margin-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1000 auto; min-width: 0; }
+.empty-text { color: var(--muted); padding: 12px; }
+
+/* ---------- 左欄 ---------- */
+.pane-restore { border-right: 1px solid var(--border); padding-top: 4px; display: flex; justify-content: center; }
+.branches-pane { display: flex; height: 100%; }
+.vertical-toolbar {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px;
+  border-right: 1px solid var(--border); width: 28px; flex: none;
+}
+.branches-main { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 4px 0 0; }
+.branches-main .search-box { margin: 0 6px 4px; }
+/* 側邊欄的 Branches：工具列橫放在上方 */
+.branches-app { display: flex; flex-direction: column; height: 100vh; }
+.branches-app .branches-pane { flex: 1; min-height: 0; }
+.branches-pane.sidebar { flex-direction: column; }
+.branches-pane.sidebar .vertical-toolbar { flex-direction: row; flex-wrap: wrap; width: auto; padding: 4px 6px 2px; border-right: none; }
+.branches-pane.sidebar .toolbar-sep { width: 1px; height: 14px; margin: 0 4px; }
+.branches-pane.sidebar .branches-main { min-height: 0; }
+.branch-tree .icon.favorite { color: var(--vscode-charts-yellow, #e2c08d); }
+.branch-tree .icon.current { color: var(--label-current); }
+.branch-tree .tree-row.current .tree-label { font-weight: 600; }
+
+/* ---------- 中欄 ---------- */
+.log-pane { display: flex; flex-direction: column; height: 100%; min-width: 0; position: relative; }
+.filter-bar {
+  display: flex; align-items: center; gap: 6px; padding: 4px 6px; flex: none;
+  border-bottom: 1px solid var(--border); overflow: hidden;
+}
+.log-search { width: 280px; min-width: 140px; flex: 0 1 280px; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 2px 0 6px; border-radius: 4px;
+  color: var(--muted); cursor: pointer; white-space: nowrap; max-width: 260px; flex: none;
+}
+.chip:hover, .chip.open { background: var(--hover); }
+.chip.active { color: var(--vscode-foreground); }
+.chip .chip-value { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.chip .chip-caret { color: var(--muted); }
+.chip .chip-clear { display: none; width: 18px; height: 18px; }
+.chip.active .chip-clear { display: inline-flex; }
+.chip.active .chip-caret { display: none; }
+
+.progress { height: 2px; flex: none; overflow: hidden; position: relative; }
+.progress.active::after {
+  content: ''; position: absolute; top: 0; left: -30%; width: 30%; height: 100%;
+  background: var(--vscode-progressBar-background, #0e70c0); animation: progress 1.2s linear infinite;
+}
+@keyframes progress { to { left: 100%; } }
+
+.log-warning {
+  flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 8px; font-size: 0.92em; white-space: nowrap; overflow: hidden;
+  color: var(--vscode-editorWarning-foreground, #cca700);
+  background: var(--vscode-inputValidation-warningBackground, rgba(204, 167, 0, 0.12));
+  border-bottom: 1px solid var(--border);
+}
+.log-hint {
+  flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: 0.92em; white-space: nowrap; overflow: hidden;
+  background: var(--vscode-editorInfo-background, rgba(55, 148, 255, 0.1));
+  border-bottom: 1px solid var(--border);
+}
+.log-hint .icon { color: var(--vscode-editorInfo-foreground, #3794ff); }
+.log-table { position: relative; flex: 1; min-height: 0; container-type: inline-size; }
+/* 面板太窄時自動隱藏次要欄位，確保 subject 可讀 */
+@container (max-width: 560px) { .cell-date, .cell-hash { display: none; } }
+@container (max-width: 400px) { .cell-author { display: none; } }
+.log-viewport { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; outline: none; }
+.log-graph { position: sticky; top: 0; left: 0; display: block; z-index: 2; pointer-events: none; }
+.log-spacer { width: 1px; }
+.log-rows { position: absolute; top: 0; left: 0; right: 0; }
+.log-overlay {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: var(--muted); pointer-events: none; padding: 16px; text-align: center; white-space: pre-wrap;
+}
+.log-overlay br { display: none; }
+.log-overlay-action { pointer-events: auto; }
+
+.log-row {
+  position: absolute; left: 0; right: 0; top: 0; height: var(--row-h);
+  display: flex; align-items: center; white-space: nowrap; cursor: default;
+}
+.log-row:hover { background: var(--hover); }
+.log-row.selected { background: var(--sel-bg); color: var(--sel-fg); }
+.log-viewport:focus .log-row.selected { background: var(--sel-focus-bg); color: var(--sel-focus-fg); }
+.log-viewport:focus .log-row.focused { outline: 1px solid var(--vscode-list-focusOutline, var(--vscode-focusBorder)); outline-offset: -1px; }
+.log-row.is-mine .cell-subject-text { font-weight: 600; }
+.log-row.is-merge .cell-subject-text, .log-row.is-merge .cell-author { color: var(--muted); }
+
+.cc-type { font-weight: 600; }
+.cc-scope, .cc-colon { color: var(--muted); }
+.cc-breaking { color: var(--cc-revert); font-weight: 600; }
+.cc-feat { color: var(--cc-feat); }
+.cc-fix { color: var(--cc-fix); }
+.cc-revert { color: var(--cc-revert); }
+.cc-docs, .cc-refactor, .cc-perf, .cc-test, .cc-style, .cc-build, .cc-ci, .cc-chore { color: var(--muted); }
+.log-viewport:focus .log-row.selected .cc-type,
+.log-viewport:focus .log-row.selected .cc-scope,
+.log-viewport:focus .log-row.selected .cc-colon { color: inherit; }
+
+.cell { overflow: hidden; text-overflow: ellipsis; padding: 0 8px 0 4px; flex: none; }
+.cell-subject { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding-right: 8px; }
+.cell-subject-text { flex: 1 1 auto; min-width: 40px; overflow: hidden; text-overflow: ellipsis; }
+.cell-labels { flex: 0 1 auto; display: flex; gap: 6px; overflow: hidden; min-width: 0; max-width: 55%; justify-content: flex-end; }
+.cell-author { width: var(--col-author); }
+.cell-date { width: var(--col-date); font-variant-numeric: tabular-nums; }
+.cell-hash { width: var(--col-hash); font-family: var(--vscode-editor-font-family, monospace); font-size: 0.92em; color: var(--muted); }
+.log-row.selected .cell-hash { color: inherit; }
+.hide-author .cell-author, .hide-date .cell-date, .hide-hash .cell-hash { display: none; }
+
+.ref-label {
+  display: inline-flex; align-items: center; gap: 2px; min-width: 18px; max-width: 260px;
+  font-size: 0.92em; color: var(--label-branch);
+}
+.ref-label .icon { width: 14px; height: 14px; }
+.ref-label .icon svg { width: 14px; height: 14px; }
+.ref-label .ref-text { overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; unicode-bidi: plaintext; }
+.ref-label.kind-remote { color: var(--label-remote); }
+.ref-label.kind-tag { color: var(--label-tag); }
+.ref-label.kind-head, .ref-label.current { color: var(--label-current); }
+.log-row.selected .ref-label { color: inherit; }
+
+/* ---------- 右欄 ---------- */
+.details-pane { display: flex; flex-direction: column; height: 100%; min-width: 0; }
+.details-files { display: flex; flex-direction: column; min-height: 60px; flex: 0 0 55%; }
+.pane-toolbar { display: flex; align-items: center; gap: 2px; padding: 4px 6px; flex: none; border-bottom: 1px solid var(--border); height: 35px; }
+.file-tree.loading { opacity: 0.6; }
+.status-A, .status-C { color: var(--st-added); }
+.status-M, .status-T, .status-R { color: var(--st-modified); }
+.status-D { color: var(--st-deleted); }
+.status-U { color: var(--st-conflict); }
+.status-untracked { color: var(--st-untracked); }
+.status-ignored { color: var(--st-ignored); }
+/* 列尾的狀態字母（與 VS Code 原始檔控制相同），不只靠顏色區分 */
+.status-letter { margin-left: auto; padding-left: 8px; flex: none; width: 20px; text-align: center; font-size: 0.92em; font-variant-numeric: tabular-nums; }
+.tree-row.selected .tree-label, .tree-row.selected .status-letter { color: inherit; }
+
+.details-info { flex: 1; min-height: 40px; overflow: auto; padding: 10px 12px; user-select: text; line-height: 1.5; }
+.details-message { margin-bottom: 10px; }
+.details-subject { font-family: var(--vscode-editor-font-family, monospace); font-weight: 600; white-space: pre-wrap; word-break: break-word; }
+.details-body { font-family: var(--vscode-editor-font-family, monospace); margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; font-size: 0.95em; }
+.details-meta, .details-branches { margin-top: 2px; word-break: break-word; }
+.details-refs { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; }
+.details-refs .ref-label { max-width: none; }
+.details-refs .ref-label .ref-text { direction: ltr; }
+.details-branches { margin-top: 4px; }
+.link { color: var(--vscode-textLink-foreground); text-decoration: none; cursor: pointer; }
+.link:hover { text-decoration: underline; }
+.hash-link { font-family: var(--vscode-editor-font-family, monospace); }
+
+/* ---------- 彈出框與選單 ---------- */
+.picker, .context-menu {
+  position: fixed; z-index: 100; display: flex; flex-direction: column;
+  background: var(--vscode-quickInput-background, var(--vscode-editorWidget-background));
+  color: var(--vscode-quickInput-foreground, var(--vscode-foreground));
+  border: 1px solid var(--vscode-widget-border, var(--border)); border-radius: 4px;
+  box-shadow: 0 4px 16px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.35));
+}
+.picker { padding: 6px; gap: 4px; }
+/* 直向排列的彈出框裡，清單很長（或視窗很矮）時 flex 會依比例壓縮每個子項目：
+   輸入框、提示、選單項目固定高度，只讓清單捲動（作者很多時 User 的輸入框曾被壓到只剩一條線） */
+.picker > :not(.picker-list),
+.context-menu > *,
+.paths-search,
+.branches-main .search-box { flex: none; }
+.picker-input {
+  resize: none; font: inherit; color: var(--vscode-input-foreground); background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-focusBorder); border-radius: 2px; padding: 4px 6px; outline: none;
+}
+.picker-hint { color: var(--muted); font-size: 0.88em; padding: 0 2px 2px; }
+.picker-list { overflow: auto; min-height: 0; flex: 1; }
+.picker-item { display: flex; align-items: center; gap: 6px; height: var(--row-h); padding: 0 6px; border-radius: 2px; cursor: pointer; white-space: nowrap; }
+.picker-item:hover, .picker-item.active { background: var(--vscode-quickInputList-focusBackground, var(--hover)); color: var(--vscode-quickInputList-focusForeground, inherit); }
+.picker-check { width: 16px; display: inline-flex; flex: none; }
+.picker-value { overflow: hidden; text-overflow: ellipsis; }
+.picker-icon { color: var(--muted); }
+.picker-detail { color: var(--muted); font-size: 0.9em; overflow: hidden; text-overflow: ellipsis; margin-left: auto; padding-left: 12px; }
+.picker-empty { color: var(--muted); padding: 4px 8px; }
+
+.context-menu { padding: 4px 0; min-width: 200px; }
+.menu-item { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 16px 0 6px; cursor: pointer; white-space: nowrap; }
+.menu-item:hover, .menu-item.active { background: var(--vscode-menu-selectionBackground, var(--sel-focus-bg)); color: var(--vscode-menu-selectionForeground, inherit); }
+.menu-check { width: 16px; display: inline-flex; }
+.menu-search {
+  position: sticky; top: -4px; z-index: 1; margin-top: -4px; padding: 4px 6px;
+  background: var(--vscode-quickInput-background, var(--vscode-editorWidget-background));
+}
+.menu-empty { color: var(--muted); padding: 4px 12px; }
+.menu-sep { height: 1px; margin: 4px 0; background: var(--vscode-menu-separatorBackground, var(--border)); }
+
+/* ---------- 選單停用項目 ---------- */
+.menu-item.disabled { opacity: 0.45; cursor: default; }
+.menu-item.disabled:hover { background: transparent; color: inherit; }
+.menu-key { color: var(--muted); margin-left: 24px; font-size: 0.92em; }
+
+/* ---------- 一般按鈕 ---------- */
+.button {
+  height: 26px; padding: 0 12px; border-radius: 2px; cursor: pointer;
+  border: 1px solid var(--vscode-button-border, transparent);
+}
+.button:disabled { opacity: 0.5; cursor: default; }
+.button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
+.button.primary { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+.button.primary:not(:disabled):hover { background: var(--vscode-button-hoverBackground); }
+.button.secondary { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
+.button.secondary:not(:disabled):hover { background: var(--vscode-button-secondaryHoverBackground); }
+.split-button { display: flex; }
+.split-button .push-main { border-radius: 2px 0 0 2px; min-width: 72px; }
+.split-button .push-caret {
+  border-radius: 0 2px 2px 0; padding: 0 4px; display: flex; align-items: center;
+  border-left: 1px solid var(--vscode-button-separator, rgba(255, 255, 255, 0.4));
+}
+
+/* ---------- Push 對話框 ---------- */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+.push-dialog {
+  display: flex; flex-direction: column; width: min(960px, calc(100vw - 24px)); height: min(560px, calc(100vh - 16px));
+  background: var(--vscode-editorWidget-background, var(--vscode-editor-background, var(--vscode-panel-background)));
+  color: var(--vscode-editorWidget-foreground, var(--vscode-foreground));
+  border: 1px solid var(--vscode-editorWidget-border, var(--vscode-widget-border, transparent));
+  box-shadow: 0 4px 16px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.4)); border-radius: 6px; overflow: hidden;
+}
+.push-header { padding: 8px 12px; font-weight: 600; border-bottom: 1px solid var(--vscode-panel-border, var(--border)); flex: none; }
+.push-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.push-list { overflow: auto; padding: 4px 0; outline: none; border-right: 1px solid var(--vscode-panel-border, var(--border)); }
+.push-files-pane { display: flex; flex-direction: column; min-height: 0; }
+.push-files-title { padding: 6px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.push-files { overflow: auto; flex: 1; }
+.push-files-toolbar .push-files-title { flex: 1; min-width: 0; padding: 0 4px; }
+.push-repo { display: flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; white-space: nowrap; }
+.push-repo input[type="checkbox"] { margin: 0 2px 0 0; }
+.push-repo-name { font-weight: 600; margin-right: 4px; }
+.push-source.hash { font-family: var(--vscode-editor-font-family); }
+.push-remote { color: var(--vscode-gitDecoration-addedResourceForeground, var(--st-added)); }
+select.push-remote {
+  background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground);
+  border: 1px solid var(--vscode-dropdown-border, transparent); font: inherit; height: 20px;
+}
+.push-branch {
+  font: inherit; color: var(--vscode-textLink-foreground); background: transparent;
+  border: 1px solid transparent; border-radius: 2px; padding: 0 2px; height: 20px; min-width: 0;
+}
+.push-branch:hover { border-color: var(--vscode-input-border, var(--border)); }
+.push-branch:focus { outline: none; border-color: var(--vscode-focusBorder); background: var(--vscode-input-background); color: var(--vscode-input-foreground); }
+.push-badge { font-size: 0.85em; padding: 0 6px; border-radius: 8px; border: 1px solid var(--vscode-badge-background); color: var(--muted); }
+.push-badge.new { background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); }
+.push-warning { display: flex; align-items: flex-start; gap: 6px; padding: 2px 10px 4px 34px; color: var(--vscode-editorWarning-foreground, #cca700); white-space: normal; }
+.warning-text { overflow: hidden; text-overflow: ellipsis; }
+.push-commit { display: flex; align-items: center; gap: 12px; height: 22px; padding: 0 10px 0 34px; cursor: default; }
+.push-commit:hover { background: var(--vscode-list-hoverBackground, var(--hover)); }
+.push-commit.selected { background: var(--vscode-list-activeSelectionBackground, var(--sel-focus-bg)); color: var(--vscode-list-activeSelectionForeground, inherit); }
+.push-commit.selected .muted { color: inherit; opacity: 0.8; }
+.push-commit-subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.push-commit-meta { flex: none; white-space: nowrap; }
+.push-more, .push-idle { padding: 2px 10px 2px 34px; }
+.push-idle { padding-left: 10px; margin-top: 6px; }
+.push-footer { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--vscode-panel-border, var(--border)); flex: none; }
+.push-option { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+
+/* ---------- 多選 commit 的清單 ---------- */
+.multi-list { display: flex; flex-direction: column; padding: 4px 0; }
+.multi-commit { display: flex; gap: 8px; align-items: center; height: 20px; cursor: pointer; white-space: nowrap; }
+.multi-commit:hover { background: var(--hover); }
+.multi-commit .hash { font-family: var(--vscode-editor-font-family); color: var(--vscode-textLink-foreground); flex: none; }
+.multi-subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- 日期區間 ---------- */
+.date-range { padding: 8px; gap: 6px; min-width: 220px; }
+.date-field { display: flex; align-items: center; gap: 8px; }
+.date-field span { width: 36px; color: var(--muted); }
+.date-field input { flex: 1; color-scheme: light dark; }
+.date-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px; }
+
+/* ---------- 我的最愛 ---------- */
+.fav-toggle { margin-left: auto; flex: none; display: none; align-items: center; padding: 0 4px; color: var(--muted); cursor: pointer; }
+.fav-toggle:hover { color: var(--vscode-charts-yellow, #e2c08d); }
+.tree-row:hover .fav-toggle:not(.on) { display: flex; }
+.vertical-toolbar .icon-button.on { color: var(--vscode-charts-yellow, #e2c08d); background: var(--vscode-inputOption-activeBackground, rgba(0, 122, 204, 0.2)); }
+
+/* ---------- 欄寬拖曳 ---------- */
+.col-resizer { position: absolute; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 4; }
+.col-resizer:hover, .col-resizer.active { background: linear-gradient(to right, transparent 2px, var(--vscode-sash-hoverBorder, var(--vscode-focusBorder)) 2px, var(--vscode-sash-hoverBorder, var(--vscode-focusBorder)) 4px, transparent 4px); }
+
+/* ---------- Log 分頁 ---------- */
+.log-tabs { flex: none; display: flex; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }
+.log-tab {
+  display: flex; align-items: center; gap: 2px; max-width: 240px; height: 26px; padding: 0 4px 0 10px; cursor: pointer; white-space: nowrap;
+  color: var(--vscode-tab-inactiveForeground, var(--muted)); border-bottom: 1px solid transparent; margin-bottom: -1px;
+}
+.log-tab:first-child { padding-right: 10px; }
+.log-tab-title { overflow: hidden; text-overflow: ellipsis; }
+.log-tab.active { color: var(--vscode-tab-activeForeground, inherit); border-bottom-color: var(--vscode-panelTitle-activeBorder, var(--vscode-focusBorder)); }
+.log-tab:hover { background: var(--hover); }
+.log-tab .tab-close { width: 18px; height: 18px; visibility: hidden; }
+.log-tab:hover .tab-close, .log-tab.active .tab-close { visibility: visible; }
+
+.pane-toolbar .icon-button.on { background: var(--vscode-inputOption-activeBackground, rgba(0, 122, 204, 0.2)); }
+
+/* ---------- 面板內確認框 ---------- */
+.confirm-overlay { z-index: 95; }
+.confirm-dialog {
+  width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 16px); display: flex; flex-direction: column;
+  background: var(--vscode-editorWidget-background, var(--vscode-editor-background, var(--vscode-panel-background)));
+  color: var(--vscode-editorWidget-foreground, var(--vscode-foreground));
+  border: 1px solid var(--vscode-editorWidget-border, var(--vscode-widget-border, transparent));
+  box-shadow: 0 4px 16px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.4)); border-radius: 6px; overflow: hidden;
+}
+.confirm-body { display: flex; gap: 12px; padding: 16px 16px 8px; min-height: 0; overflow: auto; }
+.confirm-icon { flex: none; line-height: 0; }
+.confirm-icon.info { color: var(--vscode-editorInfo-foreground, #3794ff); }
+.confirm-icon.warning { color: var(--vscode-editorWarning-foreground, #cca700); }
+.confirm-icon.danger { color: var(--vscode-errorForeground, #f48771); }
+.confirm-text { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.confirm-message { font-weight: 600; line-height: 1.45; }
+.confirm-detail { white-space: pre-wrap; color: var(--muted); line-height: 1.45; word-break: break-word; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 16px 14px; }
+.button.danger { background: var(--vscode-statusBarItem-errorBackground, #c72e0f); color: var(--vscode-statusBarItem-errorForeground, #fff); }
+.button.danger:hover { filter: brightness(1.1); }
+
+.icon-button:disabled { opacity: 0.35; cursor: default; }
+.icon-button:disabled:hover { background: transparent; }
+
+/* ---------- 選單：子選單、星號、說明 ---------- */
+.context-menu { max-height: calc(100vh - 8px); overflow-y: auto; }
+.menu-label { flex: 1; }
+.menu-detail { color: var(--muted); margin-left: 12px; font-size: 0.92em; }
+.menu-arrow { margin-left: 8px; margin-right: -10px; }
+.menu-item.open { background: var(--vscode-menu-selectionBackground, var(--sel-focus-bg)); color: var(--vscode-menu-selectionForeground, inherit); }
+.menu-star { cursor: pointer; color: var(--muted); }
+.menu-star .favorite { color: var(--vscode-charts-yellow, #e2c08d); }
+
+/* 說明在頂端固定的搜尋框下方（與作者選擇框的 .picker-hint 相同樣式） */
+.menu-hint { color: var(--muted); font-size: 0.88em; padding: 4px 2px 0; }
+.paths-dialog { width: min(560px, calc(100vw - 24px)); }
+.unshelve-dialog { height: min(480px, calc(100vh - 16px)); }
+.unshelve-tree .tree-row { cursor: default; }
+.unshelve-exists { color: var(--vscode-editorWarning-foreground, var(--muted)); }
+.unshelve-options { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--vscode-panel-border, var(--border)); flex: none; }
+.unshelve-option { display: flex; align-items: center; gap: 8px; }
+.unshelve-option .text-input {
+  flex: 1; height: 24px; padding: 0 6px; border: 1px solid var(--vscode-input-border, var(--border)); border-radius: 2px; background: var(--vscode-input-background);
+}
+.unshelve-option .text-input:focus { border-color: var(--vscode-focusBorder); }
+.unshelve-summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.paths-search { margin: 8px 12px 4px; }
+.paths-tree { flex: 1; min-height: 0; overflow: auto; padding: 4px 0; }
+.paths-tree input[type="checkbox"] { margin: 0 4px 0 0; }
+.paths-tree:focus .tree-row.focused { outline: 1px solid var(--vscode-list-focusOutline, var(--vscode-focusBorder)); outline-offset: -1px; }
+
+/* ---------- 編輯器分頁中的對話框：填滿整頁 ---------- */
+body.dialog-page { overflow: hidden; }
+.modal-overlay.embedded { background: transparent; align-items: stretch; justify-content: stretch; padding: 0; }
+.modal-overlay.embedded > .push-dialog { width: 100%; height: 100vh; max-width: none; border: none; border-radius: 0; box-shadow: none; }
+
+.unstash-header { display: flex; align-items: center; gap: 8px; }
+.unstash-branch { width: 180px; }
+.push-commit .hash { font-family: var(--vscode-editor-font-family); color: var(--vscode-textLink-foreground); flex: none; }
+
+/* ---------- 逐段選取 ---------- */
+.hunks-list { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 10px; }
+.hunk { border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.hunk.excluded .hunk-body { opacity: 0.45; }
+.hunk-head { display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: var(--vscode-editorGroupHeader-tabsBackground, rgba(128, 128, 128, 0.1)); cursor: pointer; }
+.hunk-range { font-family: var(--vscode-editor-font-family); color: var(--vscode-textLink-foreground); }
+.hunk-ctx { font-family: var(--vscode-editor-font-family); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hunk-stat.add { color: var(--st-added); }
+.hunk-stat.del { color: var(--vscode-errorForeground, #f48771); }
+.hunk-body { margin: 0; padding: 2px 0; font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size, 12px); overflow-x: auto; }
+.hunk-line { padding: 0 8px; white-space: pre; }
+.hunk-line.add { background: var(--vscode-diffEditor-insertedLineBackground, rgba(155, 185, 85, 0.2)); }
+.hunk-line.del { background: var(--vscode-diffEditor-removedLineBackground, rgba(255, 0, 0, 0.2)); }
+.hunk-line.meta { color: var(--muted); }
+.hunk-total { font-weight: normal; }
+
+/* ---------- 提交視窗 ---------- */
+.commit-app { display: flex; flex-direction: column; height: 100vh; }
+.commit-tabs { display: flex; gap: 2px; padding: 4px 6px 0; flex: none; }
+.commit-tab { background: transparent; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; color: var(--muted); }
+.commit-tab.active { background: var(--vscode-toolbar-activeBackground, var(--hover)); color: var(--vscode-foreground); }
+.commit-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.commit-toolbar { flex: none; }
+.commit-tree { min-height: 60px; overflow: auto; outline: none; }
+.commit-tree .tree-row.focused { outline: 1px solid var(--vscode-list-focusOutline, var(--vscode-focusBorder)); outline-offset: -1px; }
+.commit-check { margin: 0 4px 0 0; flex: none; }
+.commit-section { font-weight: 600; }
+.active-list { font-weight: 600; }
+.commit-partial { font-size: 0.85em; padding: 0 6px; border-radius: 8px; background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); margin-left: 6px; flex: none; }
+.commit-bottom { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px 8px; min-height: 120px; }
+.commit-amend-row { display: flex; align-items: center; }
+.commit-summary { font-size: 0.9em; }
+.commit-message {
+  flex: 1; min-height: 48px; resize: none; font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size, 13px);
+  background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, var(--border)); border-radius: 2px; padding: 4px 6px;
+}
+.commit-message:focus { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+.commit-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.stash-pane .stash-list { flex: 1 1 50%; min-height: 60px; overflow: auto; }
+.stash-files-pane { flex: 1 1 50%; min-height: 60px; display: flex; flex-direction: column; border-top: 1px solid var(--border); }
+.stash-files { flex: 1; overflow: auto; }
+.stash-repo { font-weight: 600; }
+.toolbar-sep-h { width: 1px; height: 16px; background: var(--border); margin: 0 4px; }
+
+/* ---------- 進行中的 rebase／merge ---------- */
+.log-ops { flex: none; display: flex; flex-direction: column; border-bottom: 1px solid var(--border); background: var(--vscode-inputValidation-warningBackground, rgba(204, 167, 0, 0.12)); }
+.log-op { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: 0.92em; }
+.log-op .icon { color: var(--vscode-editorWarning-foreground, #cca700); }
+
+/* ---------- 互動式 rebase ---------- */
+.rebase-toolbar { display: flex; gap: 4px; padding: 8px 12px 4px; flex-wrap: wrap; flex: none; }
+.rebase-action { padding: 0 8px; }
+.rebase-list { flex: 1; min-height: 0; overflow: auto; outline: none; padding: 4px 0; }
+.rebase-row { display: flex; align-items: center; gap: 10px; height: 26px; padding: 0 12px; cursor: default; }
+.rebase-row.selected { background: var(--vscode-list-activeSelectionBackground, var(--sel-focus-bg)); color: var(--vscode-list-activeSelectionForeground, inherit); }
+.rebase-row .hash { font-family: var(--vscode-editor-font-family); color: var(--vscode-textLink-foreground); flex: none; }
+.rebase-row.action-drop .push-commit-subject { text-decoration: line-through; opacity: 0.6; }
+.rebase-row.action-squash .push-commit-subject, .rebase-row.action-fixup .push-commit-subject { padding-left: 16px; opacity: 0.8; }
+.rebase-grip { cursor: grab; color: var(--muted); letter-spacing: -2px; }
+.rebase-select { width: 110px; flex: none; }
+.rebase-message-pane { padding: 4px 12px; display: flex; flex-direction: column; gap: 4px; flex: none; }
+.rebase-message { min-height: 70px; }
+.rebase-warning { flex: none; padding-left: 12px; }
+
+/* ---------- 高對比主題：以邊框取代底色區分狀態 ---------- */
+:is(.vscode-high-contrast, .vscode-high-contrast-light) :is(.tree-row, .log-row, .push-commit, .rebase-row, .picker-item, .menu-item, .chip, .log-tab, .icon-button):hover,
+:is(.vscode-high-contrast, .vscode-high-contrast-light) :is(.menu-item.active, .menu-item.open, .picker-item.active) {
+  outline: 1px dashed var(--vscode-contrastActiveBorder); outline-offset: -1px;
+}
+:is(.vscode-high-contrast, .vscode-high-contrast-light) :is(.tree-row.selected, .log-row.selected, .push-commit.selected, .rebase-row.selected, .toggle-button.on, .commit-tab.active, .icon-button.on) {
+  outline: 1px solid var(--vscode-contrastActiveBorder); outline-offset: -1px;
+}
+:is(.vscode-high-contrast, .vscode-high-contrast-light) :is(.context-menu, .picker, .push-dialog, .confirm-dialog, .hunk, .button, .chip.active, .search-box) {
+  border: 1px solid var(--vscode-contrastBorder);
+}
+:is(.vscode-high-contrast, .vscode-high-contrast-light) .modal-overlay.embedded > .push-dialog { border: none; }
+
+/* ---------- 減少動態效果 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .progress.active::after { animation: none; left: 0; width: 100%; opacity: 0.5; }
+}
+
+/* Windows：主要按鈕在左、取消在右 */
+.os-windows .dialog-cancel { order: 1; }
+.empty-text .link { display: inline-block; margin-top: 4px; }
+
+/* ---------- 面板內設定框 ---------- */
+.settings-popover {
+  position: fixed; z-index: 110; width: 300px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto;
+  display: flex; flex-direction: column; gap: 8px; padding: 12px;
+  background: var(--vscode-editorWidget-background, var(--vscode-quickInput-background));
+  color: var(--vscode-editorWidget-foreground, var(--vscode-foreground));
+  border: 1px solid var(--vscode-editorWidget-border, var(--vscode-widget-border, var(--border))); border-radius: 6px;
+  box-shadow: 0 4px 16px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.35));
+}
+.settings-title { font-weight: 600; margin-bottom: 4px; }
+.settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.settings-label { flex: 1; min-width: 0; }
+.settings-select {
+  width: 140px; flex: none; height: 24px; font: inherit; padding: 0 4px; border-radius: 2px;
+  background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); border: 1px solid var(--vscode-dropdown-border, var(--border));
+}
+.settings-select:focus { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+.settings-check { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; line-height: 1.4; }
+.settings-check input { margin: 2px 0 0; flex: none; }
+.settings-sep { height: 1px; background: var(--border); margin: 4px 0; }
+.settings-links { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+.settings-links .link { white-space: nowrap; }
+.commit-tabs { align-items: center; }
+:is(.vscode-high-contrast, .vscode-high-contrast-light) .settings-popover { border-color: var(--vscode-contrastBorder); }
+
+/* ---------- 合併衝突：衝突清單 ---------- */
+.commit-resolve { margin-left: 8px; font-weight: normal; }
+.conflicts-body { flex: 1; min-height: 0; display: flex; }
+.conflicts-table { flex: 1; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border); }
+.conflicts-head, .conflicts-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px 120px; align-items: center; gap: 8px; padding: 0 12px; }
+.conflicts-head { height: 24px; color: var(--muted); border-bottom: 1px solid var(--border); flex: none; }
+.conflicts-list { flex: 1; overflow: auto; outline: none; padding: 4px 0; }
+.conflicts-row { height: 22px; cursor: default; white-space: nowrap; }
+.conflicts-row:hover { background: var(--hover); }
+.conflicts-row.selected { background: var(--sel-bg); color: var(--sel-fg); }
+.conflicts-list:focus-visible .conflicts-row.selected { background: var(--sel-focus-bg); color: var(--sel-focus-fg); }
+.conflicts-name { display: flex; align-items: center; gap: 4px; overflow: hidden; text-overflow: ellipsis; }
+.conflicts-name .muted { margin-left: 4px; overflow: hidden; text-overflow: ellipsis; }
+.conflicts-side { overflow: hidden; text-overflow: ellipsis; }
+.conflicts-repo { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 12px; }
+.conflicts-actions { display: flex; flex-direction: column; gap: 8px; padding: 12px; width: 168px; flex: none; }
+.conflicts-actions .button { width: 100%; }
+
+/* ---------- 合併衝突：三方合併 ---------- */
+.merge-dialog { --merge-lh: 19px; }
+.merge-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.merge-toolbar { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-bottom: 1px solid var(--border); flex: none; }
+.merge-counter { margin: 0 8px; white-space: nowrap; }
+.merge-sep { width: 1px; height: 16px; background: var(--border); margin: 0 4px; }
+.merge-line-toggle { display: inline-flex; align-items: center; gap: 4px; }
+.merge-line-toggle.active { background: var(--vscode-inputOption-activeBackground, rgba(0, 120, 212, 0.25)); border-color: var(--vscode-inputOption-activeBorder, var(--vscode-focusBorder)); color: var(--vscode-inputOption-activeForeground, inherit); }
+.merge-heads, .merge-grid { display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr) 44px minmax(0, 1fr); }
+.merge-heads { border-bottom: 1px solid var(--border); flex: none; }
+.merge-heads > div { display: flex; gap: 8px; align-items: baseline; padding: 4px 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.merge-scroll { flex: 1; min-height: 0; overflow: auto; }
+.merge-grid { font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size, 12px); }
+.merge-cell { min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.merge-line { display: flex; height: var(--merge-lh); line-height: var(--merge-lh); white-space: pre; }
+.merge-no, .merge-nums { color: var(--vscode-editorLineNumber-foreground, var(--muted)); text-align: right; flex: none; width: 40px; padding-right: 10px; user-select: none; }
+.merge-nums > div { height: var(--merge-lh); line-height: var(--merge-lh); }
+.merge-text { flex: 1; }
+.merge-cell.result { display: flex; align-items: stretch; }
+.merge-input {
+  flex: 1; min-width: 0; margin: 0; padding: 0; border: none; outline: none; resize: none; overflow-x: auto; overflow-y: hidden;
+  font: inherit; line-height: var(--merge-lh); white-space: pre; background: transparent; color: inherit; min-height: var(--merge-lh);
+}
+.merge-input.empty { min-height: 4px; }
+.merge-input:focus { box-shadow: inset 2px 0 0 var(--vscode-focusBorder); }
+/* 區塊顏色：衝突紅、不衝突的變更藍、已處理淡綠 */
+.merge-cell.conflict { background: var(--vscode-diffEditor-removedLineBackground, rgba(229, 83, 75, 0.18)); }
+.merge-cell.change { background: var(--vscode-merge-incomingContentBackground, rgba(80, 140, 230, 0.16)); }
+.merge-cell.result.resolved { background: var(--vscode-diffEditor-insertedTextBackground, rgba(155, 185, 85, 0.12)); }
+.merge-cell.side.resolved .merge-line { opacity: 0.55; }
+.merge-line.state-applied .merge-text { color: var(--st-added); }
+.merge-line.state-ignored { opacity: 0.45; text-decoration: line-through; }
+.merge-cell.flash { outline: 2px solid var(--vscode-focusBorder); outline-offset: -2px; }
+.merge-gutter { display: flex; flex-direction: column; align-items: center; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+.merge-gutter-line { height: var(--merge-lh); display: flex; align-items: center; gap: 2px; }
+.merge-btn {
+  width: 18px; height: 16px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1;
+  border: 1px solid var(--border); border-radius: 2px; background: var(--vscode-button-secondaryBackground, transparent); color: var(--vscode-button-secondaryForeground, inherit); cursor: pointer;
+}
+.merge-btn.apply { color: var(--vscode-textLink-foreground); }
+.merge-btn.ignore { color: var(--muted); }
+.merge-btn:hover { background: var(--vscode-button-secondaryHoverBackground, var(--hover)); }
+.merge-btn:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
+.merge-binary { flex: 1; padding: 16px; }
+@media (prefers-reduced-motion: reduce) { .merge-cell.flash { outline-style: dashed; } }
+.push-repo { cursor: default; border-radius: 2px; }
+.push-repo:hover { background: var(--hover); }
+.push-repo.selected { background: var(--sel-bg); color: var(--sel-fg); }
+
+/* ---------- 長線性分支折疊 ---------- */
+.log-row.is-collapsed .cell-subject-text { color: var(--muted); font-style: italic; cursor: pointer; }
+.log-row.is-collapsed:hover .cell-subject-text { color: var(--vscode-textLink-foreground); }
