@@ -1,0 +1,136 @@
+# 推送版本 tag（例如 v1.0.0）時自動發佈：
+# 確認兩平台 CI → 檢查版本 → 型別檢查與測試 → 打包 .vsix，之後三個工作各自發佈同一個 .vsix：
+#   - GitHub Release，說明取自 CHANGELOG 對應段落
+#   - VS Code Marketplace 與 Open VSX，要先在 environment「marketplace」核准
+# 其中一個失敗時，只要重跑失敗的工作。
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions: {}
+
+jobs:
+  package:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: 確認標籤所指的提交已通過 Ubuntu 與 Windows CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-release-ci.mjs
+
+      - run: npm ci
+
+      # 版號規則見 scripts/check-version.mjs：只收 major.minor.patch，minor 奇數＝預發布、偶數＝正式
+      - name: 檢查版號規則
+        id: version
+        run: node scripts/check-version.mjs
+
+      - name: 檢查版本並取出 Release 說明
+        run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > release-notes.md
+
+      - run: npm run typecheck
+      - run: npm test
+
+      # 預發布的標記寫在 .vsix 裡，發佈時不能再改
+      - name: 打包
+        env:
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          flags=()
+          if [[ "$PRERELEASE" == "true" ]]; then flags+=(--pre-release); fi
+          npm run package -- "${flags[@]}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            *.vsix
+            release-notes.md
+          if-no-files-found: error
+
+  github-release:
+    needs: package
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+
+      - name: 建立 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRERELEASE: ${{ needs.package.outputs.prerelease }}
+        run: |
+          # 重跑時 Release 可能已經存在。附件相同就算完成，不同就停下，不覆寫已公開的檔案
+          if existing=$(gh release view "$GITHUB_REF_NAME" --json isDraft,assets 2>/dev/null); then
+            digest="sha256:$(sha256sum ./*.vsix | cut -d' ' -f1)"
+            if jq -e --arg digest "$digest" '(.isDraft | not) and any(.assets[]; .digest == $digest)' <<< "$existing" > /dev/null; then
+              echo "::notice::$GITHUB_REF_NAME 的 Release 已經有同一個 .vsix"
+              exit 0
+            fi
+            echo "::error::$GITHUB_REF_NAME 已有未完成或附件不同的 Release。請確認內容，刪除後再重跑這個工作"
+            exit 1
+          fi
+          flags=()
+          if [[ "$PRERELEASE" == "true" ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" ./*.vsix \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file release-notes.md \
+            --verify-tag \
+            "${flags[@]}"
+
+  # 兩個商店都以 OIDC 換取短效的發佈權限，不在 GitHub 存放 token。
+  # id-token 對整個工作有效，所以安裝套件時不執行安裝腳本。
+  store:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - store: VS Code Marketplace
+            publish: vsce publish --oidc
+          - store: Open VSX
+            publish: ovsx publish --trusted-publishing
+    name: ${{ matrix.store }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    environment: marketplace
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - run: npm ci --ignore-scripts
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+
+      # 該版本已經在商店時視為成功，例如手動上傳的第一個版本
+      - name: 發佈
+        run: npx --no-install ${{ matrix.publish }} --skip-duplicate --packagePath ./*.vsix

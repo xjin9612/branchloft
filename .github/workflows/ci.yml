@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.os == 'windows-2025' && 40 || 15 }}
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      # 版號規則（major.minor.patch；minor 奇數＝預發布）：不符合就失敗，符合時提示這個版本會以哪種類型發佈
+      - run: node scripts/check-version.mjs
+      - run: npm run typecheck
+      - run: npm test
+      # UI 端對端測試（Playwright + Chromium；webview 與 git 都是真的，VS Code API 為模擬）
+      # Chromium 放在固定資料夾並依 package-lock.json（Playwright 版本）快取；Linux 另外安裝系統相依套件（無法快取）
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .playwright-browsers
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - if: runner.os == 'Linux'
+        run: npx playwright install-deps chromium
+      # Chromium 由 pretest:ui 安裝（已在快取中就略過）
+      - run: npm run test:ui
+      # 下載的 VS Code（每個約 350 MB）依作業系統與週次快取，同一週內不重複下載
+      - id: week
+        shell: bash
+        run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .vscode-test
+          key: vscode-test-${{ runner.os }}-${{ steps.week.outputs.week }}
+          restore-keys: vscode-test-${{ runner.os }}-
+      # 使用者會自動更新 VS Code，保留最新穩定版以檢查更新後的相容性。
+      - name: 真實 VS Code 測試（最新穩定版）
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:vscode
+      - name: 真實 VS Code 測試（最新穩定版）
+        if: runner.os == 'Windows'
+        run: npm run test:vscode
+      # 最低支援版本（package.json 的 engines.vscode）：抓出不小心用了新版才有的 API
+      - name: 真實 VS Code 測試（1.90.0）
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:vscode
+        env:
+          VSCODE_VERSION: 1.90.0
+      - run: npm run package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Linux'
+        with:
+          name: vsix
+          path: '*.vsix'

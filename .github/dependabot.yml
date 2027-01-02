@@ -1,0 +1,28 @@
+# 每月檢查 npm 套件與 GitHub Actions 的更新，各自合成一個 PR
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7 # 新版發布滿 7 天才提議，避開剛上架就被撤下的惡意版本
+    groups:
+      npm:
+        patterns: ['*']
+    ignore:
+      # 型別要對應 engines.vscode 的最低版本，較新的型別會讓打包失敗
+      - dependency-name: '@types/vscode'
+      # 型別的主版本要對應 engines.vscode 最低版本內建的 Node.js
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
